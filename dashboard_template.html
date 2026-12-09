@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entraînement trail – tableau de bord</title>
+<!--__PLOTLY__-->
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4; --surface-1: #ffffff; --surface-2: #f1f1ee; --border: #e3e3e0;
+    --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+    --series-1: #257de0; --series-2: #f47230;
+    --neutral: #9a9a9a; --band: rgba(0,0,0,0.05); --band-ok: rgba(31,138,76,0.12);
+    --warn-bg: #fff4d6; --warn-text: #7a5200;
+    --ok: #1f8a4c; --watch: #b7791f; --low: #c53030;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2c2c2c;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+      --series-1: #338ced; --series-2: #e76624;
+      --neutral: #8a8a8a; --band: rgba(255,255,255,0.06); --band-ok: rgba(72,187,120,0.14);
+      --warn-bg: #3a2e10; --warn-text: #f2d48a;
+      --ok: #48bb78; --watch: #ecc94b; --low: #fc8181;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--surface-0); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .section { font-size: 19px; margin: 32px 0 10px; }
+  .sub, .note { color: var(--text-secondary); font-size: 13px; }
+  .note { margin: 6px 0 0; }
+  .banner { background: var(--warn-bg); color: var(--warn-text); padding: 10px 14px;
+    border-radius: 8px; margin: 12px 0; font-weight: 600; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .chart { height: 290px; margin-top: 6px; }
+
+  /* bouton et encart d'explication */
+  .i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-secondary); font: italic 700 12px/18px Georgia, serif;
+    cursor: pointer; padding: 0; }
+  .i:hover, .i[aria-expanded="true"] { background: var(--series-1); color: #fff; border-color: var(--series-1); }
+  .info { display: none; margin: 10px 0 4px; padding: 12px 14px; border-radius: 8px; background: var(--surface-2);
+    font-size: 13px; }
+  .info.open { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; }
+  .info dt { font-weight: 650; color: var(--text-secondary); }
+  .info dd { margin: 0; }
+  @media (max-width: 600px) { .info.open { grid-template-columns: 1fr; } .info dd { margin-bottom: 6px; } }
+
+  /* en-tête : course + essentiel */
+  .top { display: grid; grid-template-columns: 260px 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 860px) { .top { grid-template-columns: 1fr; } }
+  .race .days { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .race .days small { font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+  .race .nm { font-weight: 650; font-size: 16px; margin-top: 2px; }
+  .race ol { margin: 10px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 13px; }
+  .race ol b { color: var(--text-primary); font-weight: 600; }
+  .ess { margin: 8px 0 0; padding: 0; list-style: none; }
+  .ess li { display: grid; grid-template-columns: 14px 170px 150px 1fr; gap: 10px; align-items: baseline;
+    padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .ess li:last-child { border-bottom: 0; }
+  .ess .k { font-weight: 600; }
+  .ess .v { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ess .t { color: var(--text-secondary); font-size: 13px; }
+  .ess a { color: inherit; text-decoration: none; }
+  .ess a:hover .k { text-decoration: underline; }
+  @media (max-width: 760px) { .ess li { grid-template-columns: 14px 1fr; } .ess .v, .ess .t { grid-column: 2; } }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--neutral); display: inline-block; align-self: center; }
+  .dot.ok { background: var(--ok); } .dot.watch { background: var(--watch); } .dot.low { background: var(--low); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  details summary { cursor: pointer; color: var(--text-secondary); margin-top: 8px; }
+  .scroll { max-height: 420px; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <h1>Entraînement trail</h1>
+  <div class="sub" id="meta"></div>
+  <div id="banner"></div>
+
+  <div class="top">
+    <div class="card race" id="races"></div>
+    <div class="card">
+      <h2>L'essentiel <button class="i" data-k="ess" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-ess"></div>
+      <ul class="ess" id="ess"></ul>
+      <div class="legend"><span><i class="dot ok"></i>dans le vert</span><span><i class="dot watch"></i>à surveiller</span><span><i class="dot low"></i>à corriger</span><span><i class="dot"></i>pour info</span></div>
+    </div>
+  </div>
+
+  <!-- ===================================================== ENDURANCE -->
+  <h2 class="section" id="s-endu">Endurance et montagne</h2>
+  <div class="grid2">
+    <div class="card">
+      <h2>Durabilité : jusqu'où ton endurance tient <button class="i" data-k="dur" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-dur"></div>
+      <div class="chart" id="c-dur"></div>
+      <details><summary>Détail des sorties longues</summary><div class="scroll" id="t-long"></div></details>
+    </div>
+    <div class="card">
+      <h2>Efficacité en endurance <button class="i" data-k="z2" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-z2"></div>
+      <div class="chart" id="c-z2"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Vitesse en montée (VAM) <button class="i" data-k="vam" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-vam"></div>
+      <div class="chart" id="c-vam"></div>
+    </div>
+    <div class="card">
+      <h2>VO2max <button class="i" data-k="vo2" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-vo2"></div>
+      <div class="chart" id="c-vo2"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================== FORME -->
+  <h2 class="section" id="s-forme">Forme et fatigue</h2>
+  <div class="grid2">
+    <div class="card">
+      <h2>Récupération : VFC et FC de repos <button class="i" data-k="ready" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-ready"></div>
+      <div class="chart" id="c-ready"></div>
+    </div>
+    <div class="card">
+      <h2>Forme de fond et fatigue récente <button class="i" data-k="load" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-load"></div>
+      <div class="chart" id="c-load"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================== PLAN -->
+  <h2 class="section" id="s-plan">Plan : prévu et réalisé</h2>
+  <div class="card">
+    <h2>Heures et D+ par semaine <button class="i" data-k="hours" aria-expanded="false" title="Explication">i</button></h2>
+    <div class="info" id="info-hours"></div>
+    <div class="chart" id="c-hours"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Kilomètres de course par semaine <button class="i" data-k="km" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-km"></div>
+      <div class="chart" id="c-km"></div>
+    </div>
+    <div class="card">
+      <h2>Sortie longue de la semaine <button class="i" data-k="long" aria-expanded="false" title="Explication">i</button></h2>
+      <div class="info" id="info-long"></div>
+      <div class="chart" id="c-long"></div>
+    </div>
+  </div>
+
+  <details class="card"><summary style="margin:0">Dernières activités</summary><div class="scroll" id="t-recent"></div></details>
+</main>
+</div>
+<script>
+const D = /*__DATA__*/null;
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const fr = (v, d=0) => v == null ? '–' : Number(v).toLocaleString('fr-FR', {maximumFractionDigits: d, minimumFractionDigits: d});
+const pace = s => s == null ? '–' : `${Math.floor(s / 60)}'${String(Math.round(s % 60)).padStart(2, '0')}`;
+const hm = m => m == null ? '–' : `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}`;
+const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + fr(v, 1) + ' %';
+const dfr = s => new Date(s + 'T12:00:00').toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'});
+const daysAgo = s => Math.round((new Date(P.today) - new Date(s)) / 864e5);
+const col = (rows, k) => rows.map(r => r[k]);
+
+const P = D.params, K = D.kpi, U = D.ultra, UK = U.kpi, R = U.readiness || {};
+const TARGET_MIN = 240;   // sortie longue pic du plan avant le premier ultra (4 h)
+
+document.getElementById('meta').textContent =
+  `Mis à jour le ${P.built} · ${P.n_acts} activités depuis le ${P.first} · FC max ${fr(P.hrmax)} · FC repos ${fr(P.hrrest)} · zone d'endurance ${UK.z2_lo}-${UK.z2_hi} bpm`;
+if (D.simulated) document.getElementById('banner').innerHTML =
+  '<div class="banner">DONNÉES SIMULÉES : aperçu de la mise en page, aucun chiffre ne vient de ta montre.</div>';
+
+// ------------------------------------------------------------------ explications (bouton i)
+const INFO = {
+  ess: {
+    'C\'est quoi': 'Le résumé de tout le tableau : un indicateur par ligne, avec sa couleur et ce qu\'il faut en faire. Clique sur une ligne pour aller au graphique correspondant.',
+    'Ordre de priorité': '1. La forme du jour décide de la séance d\'aujourd\'hui. 2. La semaine dit si tu suis le plan. 3. Les autres lignes bougent lentement : regarde-les une fois par semaine, pas tous les jours.',
+    'Règle d\'or': 'Un chiffre isolé ne veut rien dire. Ce qui compte, c\'est la tendance sur 4 à 8 semaines, et tes sensations passent toujours avant.',
+  },
+  dur: {
+    'C\'est quoi': 'La dérive cardiaque : de combien ton cœur doit accélérer pour garder la même allure (ajustée à la pente) entre la 1re et la 2e moitié d\'une sortie. Méthode de J. Friel.',
+    'Comment lire': 'Un point = une sortie longue. Vers la droite = plus longue. Vers le haut = plus de dérive. Points bleus = 8 dernières semaines. Ligne rouge = 5 %. Ligne verte verticale = 4 h, la durée des plus longues sorties avant Écouves.',
+    'Repères': 'Sous 5 % : ton endurance tient sur cette durée. Au-dessus : elle n\'est pas encore acquise.',
+    'Bon signe': 'Des points de plus en plus à droite qui restent sous la ligne rouge, jusqu\'à dépasser la ligne verte.',
+    'Quoi faire': 'C\'est le facteur n°1 en ultra : celui qui ralentit le moins gagne. Allonger progressivement la sortie longue en zone d\'endurance, manger (glucides) et boire pendant. Chaleur, gros D+ et arrêts faussent le chiffre : compare des sorties semblables.',
+  },
+  z2: {
+    'C\'est quoi': () => `Ton allure ajustée à la pente quand ton cœur est en zone d'endurance (${UK.z2_lo}-${UK.z2_hi} bpm, 70-78 % de ta FC max), au moins 10 min par sortie, échauffement exclu.`,
+    'Comment lire': 'Un point = une sortie. Plus haut = plus rapide pour le même effort cardiaque (axe inversé). Ligne orange = tendance sur 5 sorties.',
+    'Bon signe': 'La ligne orange monte : ton moteur aérobie progresse. C\'est le meilleur signe que le volume tranquille paie.',
+    'Quoi faire': 'Si elle stagne plusieurs semaines : vérifie que tes footings sont vraiment dans la zone (pas trop vite) et que tu es régulier. Chaleur, fatigue et terrain la font varier d\'un jour à l\'autre.',
+  },
+  vam: {
+    'C\'est quoi': 'Les mètres de dénivelé gagnés par heure sur les vraies montées (pente ≥ 5 %, au moins 2 min et 25 m).',
+    'Comment lire': 'Un point = une sortie, taille = D+ grimpé. Ligne orange = tendance. Au survol : la FC en montée.',
+    'Bon signe': 'Tendance qui monte, à FC égale ou plus basse.',
+    'Quoi faire': 'Côtes courues, randonnée rapide avec bâtons, renfo des jambes. La VAM dépend beaucoup de la pente et du fait de courir ou marcher : ne compare que des montées semblables.',
+  },
+  vo2: {
+    'C\'est quoi': 'L\'estimation Garmin de ta consommation maximale d\'oxygène, calculée à partir de ton allure et de ta FC pendant les sorties.',
+    'Comment lire': 'Bande verte = ta cible 58-60.',
+    'Bon signe': 'Une tendance qui monte sur plusieurs mois. +1 à 2 points par bloc de 8 semaines est déjà bien.',
+    'Quoi faire': 'Fractionné de 3 à 5 min à allure VO2max (Z5) une fois par semaine, et du volume. Estimation sensible à la chaleur, au trail et au GPS : ne réagis pas à une valeur isolée.',
+  },
+  ready: {
+    'C\'est quoi': 'La VFC (variabilité de la fréquence cardiaque pendant la nuit) et la FC de repos, comparées à tes propres valeurs des 60 derniers jours.',
+    'Comment lire': 'Ligne bleue = VFC moyenne sur 7 jours. Bande grise = ta plage normale. Barres = écart de FC de repos à ta médiane (orange : +3 bpm, rouge : +5 bpm).',
+    'Bon signe': 'VFC dans la bande grise, barres proches de zéro.',
+    'Quoi faire': 'VFC sous la bande ou FC de repos +5 bpm plusieurs jours : fatigue, maladie ou stress qui arrive. Remplace la séance dure par du footing ou du repos. Ne te compare jamais à la VFC d\'un autre coureur.',
+  },
+  load: {
+    'C\'est quoi': 'La charge de chaque séance (TRIMP = durée × intensité cardiaque). Bleu : forme de fond (moyenne des 42 derniers jours). Orange : fatigue récente (7 derniers jours).',
+    'Comment lire': 'Orange au-dessus du bleu = tu charges, la fatigue s\'accumule. Orange sous le bleu = tu récupères ou tu affûtes.',
+    'Bon signe': 'Bleu qui monte doucement pendant la prépa. Orange qui passe nettement sous le bleu les 2 semaines avant la course.',
+    'Quoi faire': 'Orange très au-dessus du bleu plusieurs semaines, et récupération en orange ou rouge : lève le pied. Le renfo est sous-estimé par ce calcul.',
+  },
+  hours: {
+    'C\'est quoi': 'Ton temps en mouvement (course + rando) et ton D+ par semaine.',
+    'Comment lire': 'Barres = heures. Ligne orange = D+ réalisé. Traits noirs = D+ prévu au plan.',
+    'Bon signe': 'Une hausse régulière, avec une semaine plus légère toutes les 3 à 4 semaines.',
+    'Quoi faire': 'Évite les sauts de plus de 10-15 % d\'une semaine à l\'autre. Pour l\'ultra, les heures et le D+ comptent plus que les km.',
+  },
+  km: {
+    'C\'est quoi': 'Les kilomètres courus chaque semaine (course à pied seulement), comparés au plan. Les courses officielles sont exclues du plan.',
+    'Bon signe': 'Barres au niveau des traits, à ± 10 %.',
+    'Quoi faire': 'Une semaine ratée ne se rattrape pas : reprends le plan là où il en est, sans doubler la suivante.',
+  },
+  long: {
+    'C\'est quoi': 'La durée en mouvement de ta plus longue sortie de course de la semaine, comparée au plan.',
+    'Bon signe': 'Barres au niveau des traits. C\'est la séance la plus importante pour l\'ultra.',
+    'Quoi faire': 'Si tu dois sacrifier une séance dans la semaine, garde la sortie longue.',
+  },
+};
+for (const [k, rows] of Object.entries(INFO)) {
+  const el = document.getElementById('info-' + k);
+  if (el) el.innerHTML = Object.entries(rows).map(([t, v]) => `<dt>${t}</dt><dd>${typeof v === 'function' ? v() : v}</dd>`).join('');
+}
+document.querySelectorAll('.i').forEach(b => b.addEventListener('click', () => {
+  const el = document.getElementById('info-' + b.dataset.k);
+  const open = el.classList.toggle('open');
+  b.setAttribute('aria-expanded', open);
+}));
+
+// ------------------------------------------------------------------ prochaine course
+const RC = D.races || [];
+const short = v => String(v ?? '').replace(/\s*\([^)]*\)/g, '').split(';')[0].trim();
+if (RC.length) {
+  const n = RC[0], wks = Math.floor(n.days / 7);
+  document.getElementById('races').innerHTML =
+    `<div class="sub">Prochaine course</div>
+     <div class="days">J-${n.days} <small>${wks} sem.</small></div>
+     <div class="nm">${short(n.name)}</div><div class="sub">${dfr(n.date)}</div><div class="sub">${short(n.distance)}${n.dplus && n.dplus !== '—' ? ' · ' + short(n.dplus) + ' D+' : ''}</div>` +
+    (RC.length > 1 ? `<ol start="2">${RC.slice(1).map(r => `<li><b>${short(r.name)}</b> · J-${r.days}</li>`).join('')}</ol>` : '');
+} else document.getElementById('races').style.display = 'none';
+
+// ------------------------------------------------------------------ l'essentiel
+const VO2 = (D.daily || []).filter(r => r.vo2max != null);
+const vo2Now = VO2.length ? VO2[VO2.length - 1] : null;
+const vo2Old = vo2Now ? [...VO2].reverse().find(r => daysAgo(r.date) >= daysAgo(vo2Now.date) + 56) : null;
+const trend = (now, before, better, tol) => {        // better = +1 si plus haut = mieux
+  if (now == null || before == null) return '';
+  const d = (now - before) * better;
+  return d > tol ? 'ok' : d < -tol ? 'low' : 'watch';
+};
+const ess = [];
+ess.push({lvl: R.level || '', k: 'Forme du jour', href: '#s-forme', v: R.label ? R.label.split(':')[0] : 'pas de données',
+  t: (R.flags && R.flags.length ? R.flags.join(' · ') + '. ' : 'VFC et FC de repos normales. ') + (R.label && R.label.includes(':') ? (t => t.charAt(0).toUpperCase() + t.slice(1))(R.label.split(':').slice(1).join(':').trim()) + '.' : '')});
+ess.push({lvl: '', k: `Semaine du ${K.week}`, href: '#s-plan',
+  v: `${fr(K.km, 0)}${K.plan_km != null ? ' / ' + fr(K.plan_km) : ''} km`,
+  t: `${fr(K.runs)} / 3 courses · ${fr(K.strength)} / 2 renfo${K.block ? ' · bloc ' + K.block : ''}${K.plan_sunday ? '. Dimanche : ' + K.plan_sunday : ''}`});
+if (UK.durable_min != null) ess.push({lvl: UK.durable_min >= TARGET_MIN ? 'ok' : UK.durable_min >= TARGET_MIN * 0.6 ? 'watch' : 'low',
+  k: 'Endurance sans dérive', href: '#s-endu', v: hm(UK.durable_min),
+  t: `Plus longue sortie où le cœur reste stable (90 j). Cible : ${hm(TARGET_MIN)} avant Écouves, davantage ensuite.`});
+if (UK.z2_now != null) {
+  const d = UK.z2_before != null ? Math.round(UK.z2_now - UK.z2_before) : null;
+  ess.push({lvl: trend(UK.z2_now, UK.z2_before, -1, 3), k: 'Efficacité en endurance', href: '#s-endu', v: `${pace(UK.z2_now)}/km`,
+    t: (d == null ? '' : d < -3 ? `${Math.abs(d)} s/km plus rapide qu'il y a 6 semaines, au même cœur : le moteur progresse.` :
+        d > 3 ? `${d} s/km plus lent qu'il y a 6 semaines : fatigue, chaleur ou manque de régularité ?` : 'Stable sur 6 semaines.')});
+}
+if (vo2Now) ess.push({lvl: vo2Now.vo2max >= 58 ? 'ok' : trend(vo2Now.vo2max, vo2Old?.vo2max, 1, 0.4), k: 'VO2max', href: '#s-endu',
+  v: `${fr(vo2Now.vo2max, 1)} → 58-60`,
+  t: (vo2Old ? `${vo2Now.vo2max - vo2Old.vo2max >= 0 ? '+' : ''}${fr(vo2Now.vo2max - vo2Old.vo2max, 1)} en 8 semaines. ` : '') +
+     (vo2Now.vo2max < 58 ? `Il reste ${fr(58 - vo2Now.vo2max, 1)} points : compte plusieurs blocs de fractionné.` : 'Cible atteinte.')});
+if (UK.vam_now != null) {
+  const r = UK.vam_before ? (UK.vam_now / UK.vam_before - 1) * 100 : null;
+  ess.push({lvl: r == null ? '' : r > 3 ? 'ok' : r < -3 ? 'watch' : '', k: 'Vitesse en montée', href: '#s-endu', v: `${fr(UK.vam_now)} m/h`,
+    t: (r == null ? '' : `${r >= 0 ? '+' : ''}${fr(r)} % vs les 8 semaines d'avant. `) + `Heures/semaine : ${fr(UK.hours4, 1)} h, D+ : ${fr(UK.dplus4)} m (moyenne 4 sem.).`});
+}
+document.getElementById('ess').innerHTML = ess.map(e =>
+  `<li><i class="dot ${e.lvl}"></i><a href="${e.href}"><span class="k">${e.k}</span></a><span class="v">${e.v}</span><span class="t">${e.t}</span></li>`).join('');
+
+// ------------------------------------------------------------------ graphiques
+function layout(extra = {}) {
+  return Object.assign({
+    margin: {l: 48, r: 12, t: 8, b: 36}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {family: 'system-ui, sans-serif', size: 12, color: css('--text-secondary')},
+    hovermode: 'x unified', hoverlabel: {bgcolor: css('--surface-1'), font: {color: css('--text-primary')}},
+    legend: {orientation: 'h', y: 1.14, x: 0, font: {color: css('--text-primary')}},
+    xaxis: {gridcolor: css('--grid'), linecolor: css('--border'), zeroline: false, tickformat: '%d/%m/%y', hoverformat: '%a %d/%m/%Y'},
+    yaxis: {gridcolor: css('--grid'), linecolor: css('--border'), zeroline: false, rangemode: 'tozero'},
+    bargap: 0.25,
+  }, extra);
+}
+const cfg = {displayModeBar: false, responsive: true, locale: 'fr'};
+const hline = (y, color, dash = 'dot') => ({type: 'line', xref: 'paper', x0: 0, x1: 1, y0: y, y1: y, line: {color, dash, width: 1.5}});
+
+function paceAxis(vals) {
+  const v = vals.filter(x => x != null);
+  if (!v.length) return {};
+  const lo = Math.floor(Math.min(...v) / 15) * 15 - 15, hi = Math.ceil(Math.max(...v) / 15) * 15 + 15;
+  const step = (hi - lo) > 180 ? 30 : 15, tv = [];
+  for (let s = lo; s <= hi; s += step) tv.push(s);
+  return {range: [hi, lo], tickvals: tv, ticktext: tv.map(pace), gridcolor: css('--grid'), title: 'min/km'};
+}
+
+function drawAll() {
+  const W = D.weekly, Wp = W.filter(r => r.week <= P.today), S = D.series;
+
+  const L = D.long_runs.filter(r => r.decoupling_pct != null);
+  const cut = new Date(new Date(P.today) - 56 * 864e5).toISOString().slice(0, 10);
+  const durTrace = (rows, name, color) => ({type: 'scatter', mode: 'markers', name, x: col(rows, 'moving_min'), y: col(rows, 'decoupling_pct'),
+    text: rows.map(r => `${r.date} · ${r.name}<br>${fr(r.distance_km, 1)} km · ${fr(r.elev)} m D+`),
+    marker: {size: 10, color, line: {width: 1.5, color: css('--surface-1')}}, hovertemplate: '%{x:.0f} min · dérive %{y:+.1f} %<br>%{text}<extra></extra>'});
+  Plotly.react('c-dur', [durTrace(L.filter(r => r.date < cut), 'Avant', css('--neutral')), durTrace(L.filter(r => r.date >= cut), '8 dernières semaines', css('--series-1'))],
+    layout({hovermode: 'closest', xaxis: {title: 'durée de la sortie (min)', gridcolor: css('--grid'), zeroline: false},
+      yaxis: {title: 'dérive cardiaque (%)', gridcolor: css('--grid'), zeroline: true, zerolinecolor: css('--neutral')},
+      shapes: [hline(UK.durable_pct, css('--low')),
+               {type: 'line', yref: 'paper', y0: 0, y1: 1, x0: TARGET_MIN, x1: TARGET_MIN, line: {color: css('--ok'), dash: 'dot', width: 1.5}}],
+      annotations: [{x: TARGET_MIN, yref: 'paper', y: 1, text: '4 h', showarrow: false, xanchor: 'left', font: {size: 11, color: css('--ok')}}]}), cfg);
+
+  const Z = U.z2;
+  Plotly.react('c-z2', [
+    {type: 'scatter', mode: 'markers', name: 'Sortie', x: col(Z, 'date'), y: col(Z, 'z2_gap_pace'),
+     text: Z.map(r => `${r.name}<br>${pace(r.z2_gap_pace)}/km à ${fr(r.z2_hr)} bpm · ${fr(r.z2_min)} min en zone`),
+     marker: {size: 8, color: css('--series-1'), opacity: 0.5, line: {width: 1, color: css('--surface-1')}}, hovertemplate: '%{text}<extra></extra>'},
+    {type: 'scatter', mode: 'lines', name: 'Tendance', x: col(Z, 'date'), y: col(Z, 'trend'),
+     text: Z.map(r => pace(r.trend)), line: {color: css('--series-2'), width: 2.5}, hovertemplate: '%{text}/km<extra>tendance</extra>'},
+  ], layout({hovermode: 'closest', yaxis: paceAxis(col(Z, 'z2_gap_pace'))}), cfg);
+
+  const C = U.climbs, maxG = Math.max(1, ...C.map(r => r.climb_gain || 0));
+  Plotly.react('c-vam', [
+    {type: 'scatter', mode: 'markers', name: 'Sortie', x: col(C, 'date'), y: col(C, 'vam'),
+     text: C.map(r => `${r.name}<br>${fr(r.climb_gain)} m en ${fr(r.climb_min)} min de montée · FC ${fr(r.climb_hr)}`),
+     marker: {size: C.map(r => 6 + 16 * Math.sqrt((r.climb_gain || 0) / maxG)), color: css('--series-1'), opacity: 0.5, line: {width: 1, color: css('--surface-1')}},
+     hovertemplate: '%{y:.0f} m/h<br>%{text}<extra></extra>'},
+    {type: 'scatter', mode: 'lines', name: 'Tendance', x: col(C, 'date'), y: col(C, 'trend'),
+     line: {color: css('--series-2'), width: 2.5}, hovertemplate: '%{y:.0f} m/h<extra>tendance</extra>'},
+  ], layout({hovermode: 'closest', yaxis: {title: 'm/h', gridcolor: css('--grid'), rangemode: 'tozero'}}), cfg);
+
+  Plotly.react('c-vo2', [
+    {type: 'scatter', mode: 'lines', name: 'VO2max Garmin', x: col(VO2, 'date'), y: col(VO2, 'vo2max'),
+     line: {color: css('--series-1'), width: 2, shape: 'hv'}, hovertemplate: '%{y:.1f}<extra>VO2max</extra>'},
+  ], layout({showlegend: false, yaxis: {title: 'ml/kg/min', gridcolor: css('--grid'), rangemode: 'normal',
+      range: [Math.min(50, ...col(VO2, 'vo2max')) - 1, 61]},
+    shapes: [{type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 58, y1: 60, fillcolor: css('--band-ok'), line: {width: 0}, layer: 'below'}],
+    annotations: [{xref: 'paper', x: 0.01, y: 59, text: 'cible 58-60', showarrow: false, xanchor: 'left', font: {size: 11, color: css('--ok')}}]}), cfg);
+
+  const RS = U.readiness_series.filter(r => r.hrv7 != null || r.rhr_delta != null), band = RS.filter(r => r.hrv_lo != null);
+  Plotly.react('c-ready', [
+    {type: 'scatter', mode: 'lines', x: col(band, 'date'), y: col(band, 'hrv_hi'), line: {width: 0}, hoverinfo: 'skip', showlegend: false},
+    {type: 'scatter', mode: 'lines', name: 'Plage normale', x: col(band, 'date'), y: col(band, 'hrv_lo'), fill: 'tonexty',
+     fillcolor: css('--band'), line: {width: 0}, hoverinfo: 'skip'},
+    {type: 'scatter', mode: 'lines', name: 'VFC 7 j (ms)', x: col(RS, 'date'), y: col(RS, 'hrv7'), line: {color: css('--series-1'), width: 2}, hovertemplate: '%{y:.0f} ms'},
+    {type: 'bar', name: 'FC repos vs habitude', x: col(RS, 'date'), y: col(RS, 'rhr_delta'), yaxis: 'y2',
+     marker: {color: RS.map(r => (r.rhr_delta ?? 0) >= 5 ? css('--low') : (r.rhr_delta ?? 0) >= 3 ? css('--watch') : css('--neutral')), opacity: 0.6},
+     hovertemplate: '%{y:+.1f} bpm'},
+  ], layout({yaxis: {title: 'VFC (ms)', gridcolor: css('--grid'), rangemode: 'normal'},
+    yaxis2: {title: 'bpm', overlaying: 'y', side: 'right', showgrid: false, zeroline: true, zerolinecolor: css('--neutral'), range: [-8, 16], tickvals: [-5, 0, 5, 10, 15]},
+    margin: {l: 48, r: 44, t: 8, b: 36}}), cfg);
+
+  Plotly.react('c-load', [
+    {type: 'scatter', mode: 'lines', name: 'Forme de fond (42 j)', x: col(S, 'date'), y: col(S, 'ctl'),
+     line: {color: css('--series-1'), width: 2.5}, fill: 'tozeroy', fillcolor: css('--band'), hovertemplate: '%{y:.0f}'},
+    {type: 'scatter', mode: 'lines', name: 'Fatigue récente (7 j)', x: col(S, 'date'), y: col(S, 'atl'),
+     line: {color: css('--series-2'), width: 1.5}, hovertemplate: '%{y:.0f}'},
+  ], layout({yaxis: {title: 'TRIMP / jour', gridcolor: css('--grid'), rangemode: 'tozero'}}), cfg);
+
+  Plotly.react('c-hours', [
+    {type: 'bar', name: 'Heures', x: col(Wp, 'week'), y: col(Wp, 'hours'), marker: {color: css('--series-1')}, hovertemplate: '%{y:.1f} h'},
+    {type: 'scatter', mode: 'lines+markers', name: 'D+ réalisé', x: col(Wp, 'week'), y: col(Wp, 'dplus'), yaxis: 'y2',
+     line: {color: css('--series-2'), width: 2}, marker: {size: 5}, hovertemplate: '%{y:.0f} m'},
+    {type: 'scatter', mode: 'markers', name: 'D+ prévu', x: col(W, 'week'), y: col(W, 'plan_dplus'), yaxis: 'y2',
+     marker: {symbol: 'line-ew-open', size: 14, color: css('--text-primary'), line: {width: 3, color: css('--text-primary')}}, hovertemplate: '%{y:.0f} m'},
+  ], layout({yaxis: {title: 'h', gridcolor: css('--grid'), rangemode: 'tozero'},
+    yaxis2: {title: 'D+ (m)', overlaying: 'y', side: 'right', showgrid: false, rangemode: 'tozero'},
+    margin: {l: 48, r: 52, t: 8, b: 36}}), cfg);
+
+  const planTrace = k => ({type: 'scatter', mode: 'markers', name: 'Prévu', x: col(W, 'week'), y: col(W, k),
+    marker: {symbol: 'line-ew-open', size: 16, color: css('--text-primary'), line: {width: 3, color: css('--text-primary')}}, hovertemplate: '%{y:.0f}'});
+  const doneBar = k => ({type: 'bar', name: 'Réalisé', x: col(Wp, 'week'), y: col(Wp, k), marker: {color: css('--series-1')}, hovertemplate: '%{y:.0f}'});
+  Plotly.react('c-km', [doneBar('km'), planTrace('plan_km')], layout({yaxis: {title: 'km', gridcolor: css('--grid')}}), cfg);
+  Plotly.react('c-long', [doneBar('long_min'), planTrace('plan_long_min')], layout({yaxis: {title: 'min', gridcolor: css('--grid')}}), cfg);
+}
+
+function table(el, rows, cols) {
+  document.getElementById(el).innerHTML = '<table><thead><tr>' +
+    cols.map(c => `<th class="${c[2] ? 'n' : ''}">${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(c => `<td class="${c[2] ? 'n' : ''}">${c[2] ? c[2](r[c[0]]) : (r[c[0]] ?? '')}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table>';
+}
+table('t-long', [...D.long_runs].reverse(), [['date', 'Date'], ['name', 'Sortie'], ['distance_km', 'km', v => fr(v, 1)],
+  ['elev', 'D+', v => fr(v)], ['moving_min', 'Durée', v => hm(v)], ['gap_pace', 'Allure ajustée', v => v],
+  ['pace_hold_pct', 'Allure fin de sortie', pct], ['decoupling_pct', 'Dérive cardiaque', pct]]);
+table('t-recent', D.recent, [['date', 'Date'], ['name', 'Activité'], ['distance_km', 'km', v => fr(v, 1)],
+  ['moving_min', 'Durée', v => hm(v)], ['elev', 'D+', v => fr(v)], ['avg_hr', 'FC moy.', v => fr(v)], ['trimp', 'Charge', v => fr(v)]]);
+
+drawAll();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+</script>
+</body>
+</html>
